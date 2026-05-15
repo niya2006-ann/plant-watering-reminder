@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Watering Reminder Dashboard</title>
+
+<style>
+
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Arial, sans-serif;
+    }
+
+    body{
+        background:#e8f5e9;
+        padding:20px;
+    }
+
+    .container{
+        max-width:1000px;
+        margin:auto;
+    }
+
+    h1{
+        text-align:center;
+        color:#1b5e20;
+        margin-bottom:25px;
+    }
+
+    .form-box{
+        background:white;
+        padding:20px;
+        border-radius:12px;
+        box-shadow:0 3px 10px rgba(0,0,0,0.2);
+        margin-bottom:25px;
+    }
+
+    .form-group{
+        display:flex;
+        gap:10px;
+        flex-wrap:wrap;
+    }
+
+    input, select{
+        flex:1;
+        min-width:200px;
+        padding:12px;
+        border:1px solid #ccc;
+        border-radius:8px;
+        font-size:16px;
+    }
+
+    button{
+        padding:12px 18px;
+        border:none;
+        border-radius:8px;
+        background:#43a047;
+        color:white;
+        font-size:16px;
+        cursor:pointer;
+        transition:0.3s;
+    }
+
+    button:hover{
+        background:#2e7d32;
+    }
+
+    .filter-buttons{
+        display:flex;
+        gap:10px;
+        margin-bottom:20px;
+        flex-wrap:wrap;
+    }
+
+    .plant-container{
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+        gap:20px;
+    }
+
+    .plant-card{
+        background:white;
+        padding:20px;
+        border-radius:15px;
+        box-shadow:0 3px 10px rgba(0,0,0,0.2);
+        transition:0.3s;
+    }
+
+    .plant-card:hover{
+        transform:translateY(-5px);
+    }
+
+    .plant-title{
+        font-size:24px;
+        margin-bottom:10px;
+    }
+
+    .status{
+        font-weight:bold;
+        margin-top:10px;
+    }
+
+    .happy{
+        color:green;
+    }
+
+    .soon{
+        color:orange;
+    }
+
+    .thirsty{
+        color:red;
+    }
+
+    .progress-box{
+        width:100%;
+        background:#ddd;
+        border-radius:20px;
+        overflow:hidden;
+        margin-top:15px;
+        height:20px;
+    }
+
+    .progress-bar{
+        height:100%;
+        background:#66bb6a;
+    }
+
+    .water-btn{
+        margin-top:15px;
+        width:100%;
+    }
+
+    .empty-message{
+        text-align:center;
+        font-size:20px;
+        color:#666;
+        margin-top:30px;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🌿 Plant Watering Reminder Dashboard</h1>
+<div class="form-box">
+<div class="form-group">
+<input type="text" id="plantName" placeholder="Enter Plant Name">
+<select id="plantEmoji">
+<option value="🌿">🌿 Herb</option>
+<option value="🌵">🌵 Cactus</option>
+<option value="🌸">🌸 Flower</option>
+<option value="🪴">🪴 Indoor Plant</option>
+<option value="🍀">🍀 Lucky Plant</option>
+</select>
+<input type="number" id="wateringDays" placeholder="Water Every (Days)">
+<button onclick="addPlant()">Add Plant</button>
+</div>
+</div>
+
+<div class="filter-buttons">
+<button onclick="displayPlants('all')">All</button>
+<button onclick="displayPlants('Happy')">Happy</button>
+<button onclick="displayPlants('Water Soon')">Water Soon</button>
+<button onclick="displayPlants('Thirsty')">Thirsty</button>
+</div>
+
+<div class="plant-container" id="plantContainer"></div>
+
+</div>
+
+<script>
+
+    let plants = JSON.parse(localStorage.getItem("plants")) || [];
+
+    function savePlants(){
+        localStorage.setItem("plants", JSON.stringify(plants));
+    }
+
+    function addPlant(){
+
+        let plantName = document.getElementById("plantName").value;
+        let plantEmoji = document.getElementById("plantEmoji").value;
+        let wateringDays = parseInt(document.getElementById("wateringDays").value);
+
+        if(plantName === "" || isNaN(wateringDays)){
+            alert("Please fill all fields");
+            return;
+        }
+
+        let plant = {
+            name: plantName,
+            emoji: plantEmoji,
+            wateringDays: wateringDays,
+            lastWatered: new Date().toISOString()
+        };
+
+        plants.push(plant);
+
+        savePlants();
+
+        displayPlants();
+
+        document.getElementById("plantName").value = "";
+        document.getElementById("wateringDays").value = "";
+    }
+
+    function getPlantStatus(plant){
+
+        let today = new Date();
+        let lastWatered = new Date(plant.lastWatered);
+
+        let difference = Math.floor(
+            (today - lastWatered) / (1000 * 60 * 60 * 24)
+        );
+
+        if(difference >= plant.wateringDays){
+            return "Thirsty";
+        }
+        else if(difference >= plant.wateringDays - 1){
+            return "Water Soon";
+        }
+        else{
+            return "Happy";
+        }
+    }
+
+    function waterPlant(index){
+
+        plants[index].lastWatered = new Date().toISOString();
+
+        savePlants();
+
+        displayPlants();
+
+        alert("🌿 Plant Watered Successfully!");
+    }
+
+    function deletePlant(index){
+
+        let confirmDelete = confirm("Delete this plant?");
+
+        if(confirmDelete){
+
+        plants.splice(index,1);
+
+        savePlants();
+
+        displayPlants();
+        }
+    }
+
+    function displayPlants(filter = "all"){
+
+    let container = document.getElementById("plantContainer");
+
+    container.innerHTML = "";
+
+    let filteredPlants = plants.filter(plant => {
+
+    let status = getPlantStatus(plant);
+
+    if(filter === "all"){
+    return true;
+    }
+
+    return status === filter;
+    });
+
+    if(filteredPlants.length === 0){
+
+    container.innerHTML = `
+    <div class="empty-message">
+    No plants found 🌱
+    </div>
+    `;
+
+    return;
+        }
+
+        filteredPlants.forEach((plant,index) => {
+
+            let status = getPlantStatus(plant);
+
+            let today = new Date();
+            let lastWatered = new Date(plant.lastWatered);
+
+            let difference = Math.floor(
+                (today - lastWatered) / (1000 * 60 * 60 * 24)
+            );
+
+            let percentage = 
+                (difference / plant.wateringDays) * 100;
+
+            if(percentage > 100){
+                percentage = 100;
+            }
+
+            let statusClass = "";
+
+            if(status === "Happy"){
+                statusClass = "happy";
+            }
+            else if(status === "Water Soon"){
+                statusClass = "soon";
+            }
+            else{
+                statusClass = "thirsty";
+            }
+
+            container.innerHTML += `
+
+                <div class="plant-card">
+
+                    <div class="plant-title">
+                        ${plant.emoji} ${plant.name}
+                    </div>
+
+                    <p>
+                        💧 Water every 
+                        <b>${plant.wateringDays}</b> day(s)
+                    </p>
+
+                    <p class="status ${statusClass}">
+                        Status: ${status}
+                    </p>
+
+                    <div class="progress-box">
+                        <div class="progress-bar"
+                            style="width:${percentage}%">
+                        </div>
+                    </div>
+
+                    <button class="water-btn"
+                        onclick="waterPlant(${index})">
+                        Water Now
+                    </button>
+
+                    <button class="water-btn"
+                        style="background:#d32f2f;"
+                        onclick="deletePlant(${index})">
+                        Delete Plant
+                    </button>
+
+                    </div>
+
+                    `;
+                     });
+    }
+
+    displayPlants();
+
+</script>
+
+</body>
+</html>
